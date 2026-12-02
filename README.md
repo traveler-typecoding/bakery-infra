@@ -37,6 +37,9 @@ If you keep them elsewhere, override the paths in `.env`:
 
 ```bash
 cp .env.example .env     # Windows: copy .env.example .env
+# The backend's settings (JWT_SECRET, APP_ENV, ...) live in the backend repo.
+# Compose loads them from ../bakery-golang/.env, which must exist and set JWT_SECRET.
+cp ../bakery-golang/.env.example ../bakery-golang/.env
 docker compose up --build
 ```
 
@@ -53,7 +56,9 @@ an `image:` tag:
   `BACKEND_CONTEXT` / `FRONTEND_CONTEXT`.
 - **Pull prebuilt images** (CI / prod) — set `BACKEND_IMAGE` /
   `FRONTEND_IMAGE` in `.env` to registry tags, then
-  `docker compose pull && docker compose up -d`. No source checkout needed.
+  `docker compose pull && docker compose up -d`. No source checkout needed,
+  but compose still loads the backend settings from `$BACKEND_CONTEXT/.env`,
+  so point `BACKEND_CONTEXT` at a folder holding that file.
 
 In a real deployment each service repo's CI builds and pushes its image; this
 repo only references the tags.

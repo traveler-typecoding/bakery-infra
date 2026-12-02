@@ -50,6 +50,12 @@ services:
       target: ${BACKEND_TARGET:-dev}
     container_name: bakery-backend
     restart: unless-stopped
+    # Backend settings (APP_ENV, JWT_SECRET, token TTLs, TRUSTED_PROXIES, ...)
+    # come from the backend repo's own .env. See bakery-golang/.env.example.
+    env_file:
+      - ${BACKEND_CONTEXT:-../bakery-golang}/.env
+    # Values here override env_file. They depend on this stack: the database
+    # host is the postgres container, and the port matches the mapping below.
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-bakery}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-bakerydb}?sslmode=disable
       APP_PORT: "8080"
@@ -80,7 +86,15 @@ services:
     container_name: bakery-frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-4200}:80"
+      # Container port must match the target: prod (nginx) = 80, dev (ng serve) = 4200.
+      - "${FRONTEND_PORT:-4200}:${FRONTEND_CONTAINER_PORT:-80}"
+    volumes:
+      # Bind-mount source for hot reload in dev. Comment out for prod image runs.
+      - ${FRONTEND_CONTEXT:-../bakery-angular}:/app
+      # Keep the container's own node_modules (Linux binaries from npm ci) instead
+      # of the host's. After changing package.json, rebuild with:
+      #   docker compose up -d --build --renew-anon-volumes frontend
+      - /app/node_modules
     depends_on:
       - backend
     networks:
